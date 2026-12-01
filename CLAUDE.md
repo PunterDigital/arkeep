@@ -89,12 +89,15 @@ For an `upstream` card:
 
 ## Commands
 
-No Go on this PC: run Go in `golang:1.27` (version from `go.work`) with the tree piped in
-(`DOCKER_CONTEXT=desktop-linux`):
+Go is installed on the Mac, and `go vet`, the server and shared suites and the GUI run natively.
+**Run the agent suite in Linux only** (`golang:1.27`, version from `go.work`, tree piped in):
+on macOS its in-place restore tests restore to `/` and restic tries to replace the `/var`
+symlink (SIP refuses: "remove /var: operation not permitted"), and `TestResolveHostname` fails
+on the case-insensitive filesystem (Dec 1, v0.13.0 sync):
 
 ```bash
 tar --exclude=./gui/node_modules --exclude=./e2e/node_modules --exclude=./.git -cf - . \
-  | docker run --rm -i golang:1.27 sh -c 'mkdir /src && tar xf - -C /src && cd /src/agent && go run ./scripts/download_deps.go && cd /src/server && go test ./...'
+  | docker run --rm -i golang:1.27 sh -c 'mkdir /src && tar xf - -C /src && cd /src/agent && go run ./scripts/download_deps.go && go test ./...'
 ```
 
 - GUI (`gui/`, pnpm from `packageManager`): `corepack pnpm@<version> install --frozen-lockfile`,
@@ -116,16 +119,12 @@ tar --exclude=./gui/node_modules --exclude=./e2e/node_modules --exclude=./.git -
   (closed within a minute, Nov 21). `gh repo set-default PunterDigital/arkeep` is now set locally,
   but a fresh clone or worktree won't have it: always pass `-R PunterDigital/arkeep` (ours) or
   `-R arkeep-io/arkeep` (upstream) explicitly.
-- GUI tests on Windows: the Vue compiler turns `src="/icons/..."` into an import, and Vitest's
-  module runner rejects `file:///icons/...` there. `gui/vitest.config.ts` resolves public-dir
-  assets to a virtual module (#4560). Keep it when syncing.
-- The agent's `TestEnsureWritableDir/read-only_leaf` skips under root (the golang container
-  runs as root, which ignores read-only permissions) (#4560).
-- Local destinations inside a container must be on a mount (#4568, `durability.go`): the agent
-  reads `/proc/self/mountinfo` whenever a host root is set. Test executors built with a host root
-  (the restore/backup E2E env) set `mountInfo = nil`, since their fake host root is a temp dir on
-  `/`. To check the detector for real, run a throwaway test in `golang:1.27` with
-  `--mount type=volume,dst=/backups --tmpfs /scratch` (Git Bash needs `MSYS_NO_PATHCONV=1`).
+- GUI tests on Windows (`gui/vitest.config.ts`'s public-dir module) and the agent's
+  read-only-leaf skip under root (#4560) are upstream since v0.13.0 (arkeep-io/arkeep#495).
+- Local destinations inside a container must be on a mount: upstream's own fix for our issue
+  #502 (`agent/internal/mountcheck`, `CheckEphemeralLocalDestinations`, opt-out
+  `ARKEEP_ALLOW_EPHEMERAL_LOCAL_DESTINATION`) shipped in v0.13.0 and replaced our #4568
+  patch (`durability.go`), which the v0.13.0 sync dropped.
 - In-place vs folder restore (#4569): a folder restore recreates the full path under the target,
   so a target equal to (or above) the original location is refused by the server
   (`restore_target.go`) and the agent. "Original location" sends target `/`.
