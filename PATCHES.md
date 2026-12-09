@@ -30,7 +30,6 @@ other two: the folder-restore guard (#4569, arkeep-io/arkeep#504, plus upstream'
 case-insensitive Windows comparison) and the `cross-spawn` 7.1.2 lockfile bump
 (GHSA-ghv9-86vm-4v8m, in upstream's dependency update 8dd570a).
 
-None at the moment: since the v0.13.2 sync our app code is upstream's.
-
 | Change | Why | Files | Upstream |
 |---|---|---|---|
+| `vue-i18n` 11.4.18 → 11.4.26 in `gui/package.json` + `gui/pnpm-lock.yaml` (with its `@intlify/*` packages) | GHSA-9qc3-h48f-7h96 (high): `sanitizeTranslatedHtml` bypass via unterminated attribute values. vue-i18n came in with upstream's GUI translations in v0.13.1; the GUI renders no translated HTML (no `v-html`), but `pnpm audit --audit-level high` failed the required npm Vulnerability Check (upstream's own `main` Security run is red on it too). Version lines only | `gui/package.json`, `gui/pnpm-lock.yaml` | Not sent (fork-only, a dependency bump upstream's next update will make); the row goes with the first upstream release that has ≥ 11.4.19 |
