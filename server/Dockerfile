@@ -20,7 +20,7 @@ COPY gui/ ./
 RUN pnpm build
 
 # ─── Stage 2: build server ────────────────────────────────────────────────────
-FROM golang:1.27.4-alpine3.24@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf AS builder
+FROM golang:1.27.4-alpine3.24@sha256:70bd7ddea8b6cbe5d6943cde279d6b67feb10cc924fb9100d1d8757c1575b280 AS builder
 
 RUN apk add --no-cache git
 
@@ -55,10 +55,14 @@ FROM alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0
 
 # sqlite provides sqlite3 for the documented online backup of the database
 # (docker exec arkeep-server sqlite3 … ".backup …", scripts/backup-arkeep-db.sh).
-RUN apk upgrade --no-cache && \
-    apk add --no-cache ca-certificates tzdata sqlite && \
-    addgroup -S arkeep && \
-    adduser  -S -G arkeep arkeep
+# arkeep is created with a fixed UID/GID (100:101, the IDs of the images released
+# before v0.13.1) and before apk runs: existing volumes are owned by these IDs,
+# and a package upgrade that adds a system user (busybox's klogd in v0.13.1)
+# would otherwise shift them and lock the server out of its data directory.
+RUN addgroup -S -g 101 arkeep && \
+    adduser  -S -u 100 -G arkeep arkeep && \
+    apk upgrade --no-cache && \
+    apk add --no-cache ca-certificates tzdata sqlite
 
 COPY --from=builder /out/arkeep-server /usr/local/bin/arkeep-server
 
