@@ -127,7 +127,12 @@ tar --exclude=./gui/node_modules --exclude=./e2e/node_modules --exclude=./.git -
   patch (`durability.go`), which the v0.13.0 sync dropped.
 - In-place vs folder restore (#4569): a folder restore recreates the full path under the target,
   so a target equal to (or above) the original location is refused by the server
-  (`restore_target.go`) and the agent. "Original location" sends target `/`.
+  (`restore_target.go`) and the agent. "Original location" sends target `/`. Upstream since
+  v0.13.1 (arkeep-io/arkeep#504, plus their case-insensitive Windows check); the v0.13.2 sync
+  dropped our copy, so no app patches are carried now.
+- The server image's `arkeep` user is pinned to UID/GID 100:101 (upstream v0.13.2,
+  `server/Dockerfile.goreleaser`, which `.goreleaser.pd.yml` builds from). Upstream's v0.13.1
+  image had 101:102 and locked servers out of their volumes; we never shipped a v0.13.1 build.
 - A signed-out GUI page logs `401 (Unauthorized)` console errors (session probe): the E2E
   ignores exactly those.
 - First-run setup has a window (900 s) after server start; a restart reopens it.
